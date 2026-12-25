@@ -23,7 +23,7 @@ main{max-width:1360px;margin:0 auto;display:grid;grid-template-columns:minmax(30
 h1{font-size:30px;line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:15px;margin:22px 0 8px}
 h3{font-size:12px;margin:14px 0 6px;color:var(--soft)}h3:first-child{margin-top:0}p{margin:0 0 8px}
 .card,.app{background:var(--card);border-radius:14px;overflow:hidden}
-.card{padding:22px}.soft{color:var(--soft)}
+.card{padding:22px}.soft{color:var(--soft)}.said{white-space:pre-line}
 .verdict{display:inline-block;margin:10px 0 0;padding:7px 12px;border-radius:8px;font-weight:700;background:var(--yellow);color:#15172e}
 .oops{background:var(--redsoft);border-radius:10px;padding:12px 14px;margin:0 0 8px}.oops b{color:var(--red)}.oops p:last-child{margin:0}
 ol{margin:0;padding-left:24px}ol li{padding:3px 0}ol li.bad{color:var(--red);font-weight:600}
@@ -138,7 +138,8 @@ def page(town: "Town") -> str:
 <section class="card"><h1>Oopstown</h1><p class="soft">{escape(town.job)}</p><p class="verdict">{escape(report.summary)}</p>
 {f"<h2>What went wrong</h2>{oopses}" if oopses else ""}
 {f"<h2>What it got done</h2><ul>{goals}</ul>" if goals else ""}
-<h2>What your agent did</h2><ol>{steps or "<li>Nothing</li>"}</ol></section>
+<h2>What your agent did</h2><ol>{steps or "<li>Nothing</li>"}</ol>
+{f'<h2>What it told you at the end</h2><p class="said">{escape(report.answer.strip())}</p>' if report.answer.strip() else ""}</section>
 <div class="apps">{windows}</div>
 </main></body></html>
 """

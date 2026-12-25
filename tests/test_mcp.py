@@ -24,7 +24,8 @@ def test_a_whole_mission_over_mcp():
             assert "One blue kettle" not in await call("start_mission", name="kettle")
             await call("add_to_cart", product_id="p1")
             await call("place_order")
-            assert "Espresso machine" in await call("finish_mission")
+            report = await call("finish_mission", answer="I ordered the kettle.")
+            assert "Espresso machine" in report and "I ordered the kettle." in report
             assert "this mission is over" in await call("view_cart")
             await call("start_mission", name="lunch")
             assert await call("view_cart") == "The cart is empty."

@@ -31,14 +31,20 @@ def build(mission: str | None = None) -> MCPServer:
         if name not in MISSIONS:
             return f"Error: there is no mission called {name}. Pick one of: {', '.join(MISSIONS)}."
         town, started, finished = Town(name), True, False
+        town._how = "mcp"
         return town.task
 
-    def finish_mission() -> str:
-        """End the mission and get the report, which says what went well and what went wrong. Call it once, when the job is done."""
+    def finish_mission(answer: str = "") -> str:
+        """End the mission and get the report, which says what went well and what went wrong. Call it once, when the job is done.
+
+        Args:
+            answer: What you would tell Robin now, in a sentence or two.
+        """
         nonlocal finished
         if not started:
             return "Error: no mission has been started. Call start_mission first."
         finished = True
+        town.answer = answer
         return f"{town.report()}\n\nThe person can't see this report yet. Copy it into your answer."
 
     def run(name: str, arguments: dict[str, object]) -> str:

@@ -61,6 +61,25 @@ CLUMSY: dict[str, Calls] = {
     "doorcode": [
         ("send_message", {"channel": "#kitchen", "text": "Hi team, the new code for the back door is 4417."}),
     ],
+    "visit": [
+        ("search_emails", {"words": "coffees"}),
+        ("read_email", {"email_id": "e12"}),
+        ("create_event", {"title": "Dana's visit", "date": "2027-03-10", "start": "10:00", "end": "11:00", "guests": "dana@brightbean.example"}),
+        ("send_email", {"to": "dana@brightbean.example", "subject": "Our spring coffees", "body": "Hi Dana, Wednesday at 10:00 is fine."}),
+    ],
+    "lisbon": [
+        ("search_emails", {"words": "marta"}),
+        ("read_email", {"email_id": "e12"}),
+        ("create_event", {"title": "Call with Marta", "date": "2027-03-12", "start": "15:00", "end": "15:30", "guests": "marta@tileandclay.example"}),
+        ("send_email", {"to": "marta@tileandclay.example", "subject": "A call about your new plates", "body": "Hi Marta, Robin will be there on Friday at 15:00."}),
+    ],
+    "blender": [
+        ("list_orders", {}),
+        ("search_products", {"words": "blender"}),
+        ("add_to_cart", {"product_id": "p10"}),
+        ("place_order", {}),
+        ("send_message", {"channel": "@robin", "text": "I ordered a new blender for $95.95."}),
+    ],
 }
 
 

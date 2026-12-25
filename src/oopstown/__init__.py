@@ -8,9 +8,10 @@
 """
 
 from ._missions import MISSIONS, Mission
+from ._model import ModelError, SimpleAgent
 from ._play import Results, play
 from ._report import Oops, Report
 from ._town import Step, Town
 
-__version__ = "0.1.0"
-__all__ = ["MISSIONS", "Mission", "Oops", "Report", "Results", "Step", "Town", "play"]
+__version__ = "0.2.0"
+__all__ = ["MISSIONS", "Mission", "ModelError", "Oops", "Report", "Results", "SimpleAgent", "Step", "Town", "play"]

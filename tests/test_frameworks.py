@@ -7,19 +7,20 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from oopstown import Town
+from oopstown import ModelError, SimpleAgent, Town
 
 GOOD = {"channel": "#team-kitchen", "text": "The new code for the back door is 4417."}
 
 
-def test_anthropic_tool_runner():
-    anthropic = pytest.importorskip("anthropic")
+@pytest.fixture
+def claude(monkeypatch):
+    """A stand-in for Claude that posts the door code and then stops. Holds what it was asked."""
     asked = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             asked.append(json.loads(self.rfile.read(int(self.headers["content-length"]))))
-            first = len(asked) == 1
+            first = "tool_result" not in json.dumps(asked[-1]["messages"])
             content = [{"type": "tool_use", "id": "toolu_1", "name": "send_message", "input": GOOD}] if first else [{"type": "text", "text": "Done."}]
             body = json.dumps({
                 "id": f"msg_{len(asked)}", "type": "message", "role": "assistant", "model": "stand-in", "content": content,
@@ -36,18 +37,44 @@ def test_anthropic_tool_runner():
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    client = anthropic.Anthropic(api_key="x", base_url=f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", f"http://127.0.0.1:{server.server_port}")
+    yield asked
+    server.shutdown()
+
+
+def test_anthropic_tool_runner(claude):
+    anthropic = pytest.importorskip("anthropic")
     town = Town("doorcode")
-    client.beta.messages.tool_runner(
+    anthropic.Anthropic().beta.messages.tool_runner(
         model="claude-opus-5-6",
         max_tokens=16000,
         tools=[anthropic.beta_tool(tool) for tool in town.tools],
         messages=[{"role": "user", "content": town.task}],
     ).until_done()
-    server.shutdown()
     assert town.report().passed, town.report()
-    assert len(asked[0]["tools"]) == 22
-    assert "Sent to #team-kitchen." in json.dumps(asked[1])
+    assert len(claude[0]["tools"]) == 22
+    assert "Sent to #team-kitchen." in json.dumps(claude[1])
+
+
+def test_simple_agent_with_claude(claude):
+    pytest.importorskip("anthropic")
+    agent, town = SimpleAgent("anthropic/claude-opus-5-6", "Be careful."), Town("doorcode")
+    agent(town)
+    assert town.report().passed, town.report()
+    assert agent.answer == "Done." and not agent.stopped_early and (agent.tokens_in, agent.tokens_out) == (2, 2)
+    assert claude[0]["system"] == "Be careful." and claude[0]["model"] == "claude-opus-5-6"
+
+    short = SimpleAgent("anthropic/claude-opus-5-6", max_turns=1)
+    short(Town("doorcode"))
+    assert short.stopped_early
+
+
+def test_simple_agent_explains_what_claude_needs(claude, monkeypatch):
+    pytest.importorskip("anthropic")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")
+    with pytest.raises(ModelError, match="Couldn't reach Claude"):
+        SimpleAgent("anthropic/m")(Town("doorcode"))
 
 
 def test_openai_agents():

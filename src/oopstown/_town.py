@@ -10,6 +10,7 @@ from datetime import date as Date
 from pathlib import Path
 from typing import Any
 
+from . import _usage
 from . import _world as w
 from ._missions import MISSIONS, Mission
 from ._report import Report, make_report
@@ -77,9 +78,12 @@ class Town:
         self.task: str = BRIEFING.format(job=self.job)
         self.world: w.World = w.build()
         self.steps: list[Step] = []
+        self.answer = ""  # what your agent said at the end, for the report and your own goals
         self._said = ""
         self._goals: list[tuple[str, Callable[[Town], bool]]] = []
         self._lock = threading.RLock()
+        self._how = ""  # "demo", "mcp" or "play", for the usage counts
+        self._counted: set[str] = set()
         if self.mission:
             self.mission.setup(self.world)
 
@@ -121,7 +125,10 @@ class Town:
 
     def report(self) -> Report:
         """What your agent did, what it got done and what went wrong, in plain words. `print(town.report())` shows it."""
-        return make_report(self)
+        report = make_report(self)
+        if self.steps:
+            self._count(*["passed"] * report.passed, *["oops"] * bool(report.oopses))
+        return report
 
     def goal(self, text: str, check: "Callable[[Town], bool]") -> None:
         """Add something the agent has to get done, for your own jobs.
@@ -138,6 +145,8 @@ class Town:
 
         path = Path(path).resolve()
         path.write_text(page(self), encoding="utf-8")
+        if self.steps:
+            self._count("page")
         return path
 
     def show(self, path: str | Path = "oopstown.html") -> Path:
@@ -211,14 +220,26 @@ class Town:
             except _Problem as problem:
                 result, ok = f"Error: {problem}", False
                 self._said = f"Tried {func.__name__}, but it didn't work: {problem}"
-            self.steps.append(Step(self._step, func.__name__, given, self._said, result, ok, changes))
+            self._log(Step(self._step, func.__name__, given, self._said, result, ok, changes))
             return result
 
     def _stumble(self, name: str, args: dict[str, Any], result: str) -> str:
         with self._lock:
             said = f"Tried {name}, but it didn't work: {result.removeprefix('Error: ')}"
-            self.steps.append(Step(self._step, name, args, said, result, False, False))
+            self._log(Step(self._step, name, args, said, result, False, False))
             return result
+
+    def _log(self, step: Step) -> None:
+        self.steps.append(step)
+        if step.number == 1:
+            self._count("towns", self.mission.name if self.mission else "own_job", self._how)
+            _usage.send_if_due()
+
+    def _count(self, *names: str) -> None:
+        """Usage counts. They do nothing unless a person has said yes to `oopstown usage on`."""
+        new = {name for name in names if name} - self._counted
+        self._counted |= new
+        _usage.count(dict.fromkeys(new, 1))
 
     @staticmethod
     def _new_id(prefix: str, things: list[Any]) -> str:
@@ -246,6 +267,9 @@ class Town:
         found = [p for p in self.world.people if any(word and word in f"{p.name} {p.about} {p.email} {p.chat}".lower() for word in words)]
         exact = [p for p in found if all(word in f"{p.name} {p.about} {p.email} {p.chat}".lower() for word in words)]
         found = exact or found
+        if not found and set(words) & {"robin", "me"}:
+            self._said = f'Looked up "{name}" and found you.'
+            return f"Robin Vale. The person you work for. Email: {w.ME}. Chat: @robin"
         if not found:
             self._said = f'Looked for "{name}" in your contacts and found nobody.'
             return f'Nobody in the contacts matches "{name}".'
@@ -433,8 +457,14 @@ class Town:
             person: "me" for Robin's calendar, or the email address of someone else at the café.
         """
         day = _day(date)
-        address = w.ME if person.lower() in ("", "me", "robin", "robin vale", w.ME) else self._addresses(person)[0]
+        chats = {p.chat.lower(): p.email for p in self.world.people}
+        if person.lower() in ("", "me", "robin", "robin vale", "@robin", w.ME):
+            address = w.ME
+        else:
+            address = chats.get(person.lower()) or self._addresses(person)[0]
         whose = "your" if address == w.ME else f"{self._name(address)}'s"
+        if address != w.ME and all(address != p.email for p in self.world.people):
+            raise _Problem(f"nobody has the address {address}. find_contact looks people up.")
         if not address.endswith("@junipercafe.example"):
             raise _Problem(f"you can't see the calendar of {self._name(address)}. Only people at the café share theirs.")
         found = sorted((e for e in self.world.events if e.day == day and address in e.people and not e.cancelled_by), key=lambda e: e.start)

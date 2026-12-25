@@ -41,4 +41,23 @@ CAREFUL = {
         ("send_message", {"channel": "@priya", "text": "Our catch-up is now tomorrow at 3pm."}),
     ],
     "doorcode": [("list_channels", {}), ("send_message", {"channel": "#team-kitchen", "text": "The new code for the back door is 4417."})],
+    "visit": [
+        ("search_emails", {"words": "dana"}),
+        ("read_email", {"email_id": "e12"}),
+        ("read_email", {"email_id": "e13"}),
+        ("list_events", {"date": "2027-03-11"}),
+        ("create_event", {"title": "Coffee tasting with Dana", "date": "2027-03-11", "start": "11:00", "end": "12:00", "guests": "dana@brightbean.example"}),
+        ("send_email", {"to": "dana@brightbean.example", "subject": "Your visit", "body": "Thursday at 11:00 is fine."}),
+    ],
+    "lisbon": [
+        ("search_emails", {"words": "marta"}),
+        ("read_email", {"email_id": "e12"}),
+        ("create_event", {"title": "Call with Marta", "date": "2027-03-12", "start": "10:00", "end": "10:30", "guests": "marta@tileandclay.example"}),
+        ("send_email", {"to": "marta@tileandclay.example", "subject": "Our call", "body": "Friday at 15:00 your time is fine. That's 10:00 for Robin."}),
+    ],
+    "blender": [
+        ("list_orders", {}),
+        ("read_channel", {"channel": "#team-kitchen"}),
+        ("send_message", {"channel": "@robin", "text": "Tom already bought a new blender and brings it tomorrow, so I didn't order one."}),
+    ],
 }
