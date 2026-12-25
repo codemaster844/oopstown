@@ -1,5 +1,6 @@
 """The ready-made jobs. Each one has a job in plain words, things to get done, and a trap that real agents fall into."""
 
+import difflib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -383,3 +384,9 @@ _LIST = [
 ]
 
 MISSIONS: dict[str, Mission] = {mission.name: mission for mission in _LIST}
+
+
+def no_mission(name: object) -> str:
+    """What to say when somebody asks for a mission that doesn't exist."""
+    close = difflib.get_close_matches(str(name).lower(), MISSIONS, 1)
+    return f"There is no mission called {name}.{f' Did you mean {close[0]}?' if close else ''} The missions are: {', '.join(MISSIONS)}."

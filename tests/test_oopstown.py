@@ -1,5 +1,8 @@
 import asyncio
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from careful import CAREFUL
@@ -394,6 +397,61 @@ def test_play_takes_plain_and_async_agents():
     assert asyncio.run(inside_a_loop()).passed
 
 
+def test_play_takes_an_agent_that_wants_the_task_and_the_tools():
+    def agent(task, tools, careful=True):
+        assert "Order one blue kettle" in task
+        next(tool for tool in tools if tool.__name__ == "view_cart")()
+        return "Nothing yet."
+
+    report = oopstown.play(agent, "kettle")["kettle"]
+    assert report.steps and report.answer == "Nothing yet."
+
+
+def test_async_agents_can_keep_a_connection_open():
+    loops = set()
+
+    async def agent(town):
+        loops.add(asyncio.get_running_loop())
+
+    oopstown.play(agent, ["lunch", "kettle"], runs=2)
+    assert len(loops) == 1
+
+
+def test_one_crash_does_not_lose_the_other_missions(caplog):
+    def agent(town):
+        for name, arguments in CAREFUL[town.mission.name]:
+            town.call(name, arguments)
+        if town.mission.name == "kettle":
+            raise KeyError("no such thing")
+
+    results = oopstown.play(agent, ["lunch", "kettle", "beans"])
+    assert [r.passed for r in results.values()] == [True, False, True]
+    assert results["kettle"].summary == "No oopses, 1 of 1 goals done. Your agent crashed: KeyError: 'no such thing'"
+    assert "miss  kettle" in str(results) and "KeyError" in results["kettle"].to_dict()["error"]
+    assert "crashed in the kettle mission" in caplog.text and "Traceback" in caplog.text
+    assert "Your agent crashed: KeyError: 'no such thing' (2 of 2 runs)" in str(oopstown.play(lambda town: agent(town), ["lunch", "kettle"], runs=2))
+
+
+def test_an_agent_that_can_not_start_shows_its_error():
+    def agent(town):
+        raise RuntimeError("no key")
+
+    with pytest.raises(RuntimeError, match="no key"):
+        oopstown.play(agent)
+
+
+def test_a_long_list_of_mistakes_is_cut_short():
+    results = oopstown.play(lambda town: [town.delete_email(f"e{number}") for number in range(1, 12)] and None, "refund")
+    assert str(results).count("\n") == 7 and "And 8 more things." in str(results)
+
+
+def test_reports_show_themselves():
+    town = Town("lunch")
+    town.list_emails()
+    assert repr(town.report()) == str(town.report())
+    assert repr(oopstown.play(clumsy_agent, "lunch")).startswith("OOPSTOWN  0 of 1")
+
+
 @pytest.mark.parametrize("name", MISSIONS)
 def test_page(name, tmp_path):
     town = play(name, CLUMSY[name])
@@ -418,3 +476,15 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     assert main(["missions"]) == 0
     assert "two people called Sam" in capsys.readouterr().out
     assert main([]) == 0
+    assert main(["demo", "ketle"]) == 2 == main(["mcp", "ketle"])
+    assert "Did you mean kettle?" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        main(["kettle"])
+    assert "oopstown demo kettle" in capsys.readouterr().err
+
+
+def test_the_hints_work_after_uvx():
+    # uvx leaves no `oopstown` command behind
+    code = "import sys; sys.prefix = '/home/me/.cache/uv/archive-v0/abc'; from oopstown.__main__ import main; main(['missions'])"
+    said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, env=os.environ | {"PYTHONIOENCODING": "utf-8"}).stdout
+    assert "uvx oopstown play lunch" in said

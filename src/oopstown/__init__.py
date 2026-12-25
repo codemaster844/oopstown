@@ -13,5 +13,5 @@ from ._play import Results, play
 from ._report import Oops, Report
 from ._town import Step, Town
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["MISSIONS", "Mission", "ModelError", "Oops", "Report", "Results", "SimpleAgent", "Step", "Town", "play"]

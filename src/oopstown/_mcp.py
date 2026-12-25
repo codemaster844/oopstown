@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from mcp.server import MCPServer
 
-from ._missions import MISSIONS
+from ._missions import MISSIONS, no_mission
 from ._town import Town
 
 HOW_TO = f"""A practice town with a pretend inbox, chat, calendar and shop. Nothing in it is real.
@@ -29,7 +29,7 @@ def build(mission: str | None = None) -> MCPServer:
         nonlocal town, started, finished
         name = name.strip() or mission or next(iter(MISSIONS))
         if name not in MISSIONS:
-            return f"Error: there is no mission called {name}. Pick one of: {', '.join(MISSIONS)}."
+            return f"Error: {no_mission(name)}"
         town, started, finished = Town(name), True, False
         town._how = "mcp"
         return town.task

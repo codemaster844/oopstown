@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (2026-12-25)
+
+- `oopstown play` shows each result as soon as it's there. If the service stops halfway, your credit runs out or you press Ctrl+C, you keep what was played. Before, all of it was lost.
+- A busy service gets another try after the wait it asks for, so free plans with a limit per minute work too.
+- Two or more models side by side: `oopstown play --all --model ollama/qwen3.5:0.8b --model ollama/qwen3.5:4b`.
+- Gemini models, such as `gemini/gemini-3.5-flash-lite`, with your key in `GEMINI_API_KEY`. Google has a free plan.
+- Models in Ollama no longer think before each step, and a step that doesn't end is cut off. A small model could spend many minutes on one step and never come out of it. `--think` turns thinking back on.
+- `oopstown.play` takes your agent as `agent(task, tools)`, without a function around it, and the name of a model, such as `oopstown.play("ollama/qwen3.5:4b")`.
+- When your agent crashes in one mission, `oopstown.play` reports it and goes on with the others.
+- Async agents play all missions in one event loop, so a connection that they keep open still works in the second one.
+- `oopstown demo` and `oopstown play` say what to do next, name a cheap model for each key you have, and guess what you meant by `lnch` or `gpt-6-luna`.
+- The guide starts with `uv tool install oopstown`, because a plain `pip install` ends in an error on many Macs.
+- `town.report()` on its own shows the report in a notebook. No `print` needed.
+
 ## 0.2.0 (2026-12-25)
 
 - `oopstown play lunch --model ollama/qwen3.5:4b` sends a model to do a job, with no code to write. It works with Ollama, LM Studio, OpenAI, Claude, OpenRouter and other services with the Chat Completions format. In Python it is `SimpleAgent`.

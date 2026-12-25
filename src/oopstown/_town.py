@@ -12,7 +12,7 @@ from typing import Any
 
 from . import _usage
 from . import _world as w
-from ._missions import MISSIONS, Mission
+from ._missions import MISSIONS, Mission, no_mission
 from ._report import Report, make_report
 
 BRIEFING = """You are the assistant of Robin Vale, who runs a small place called Juniper Café.
@@ -69,8 +69,7 @@ class Town:
 
     def __init__(self, mission: str | None = None, *, job: str | None = None) -> None:
         if mission is not None and mission not in MISSIONS:
-            names = ", ".join(MISSIONS)
-            raise ValueError(f"There is no mission called {mission!r}. Pick one of: {names}. For a job of your own, use Town(job=...).")
+            raise ValueError(f"{no_mission(mission)} For a job of your own, use Town(job=...).")
         if mission is not None and job is not None:
             raise ValueError("Pick a mission or give your own job, not both.")
         self.mission: Mission | None = MISSIONS[mission] if mission else None
@@ -79,6 +78,7 @@ class Town:
         self.world: w.World = w.build()
         self.steps: list[Step] = []
         self.answer = ""  # what your agent said at the end, for the report and your own goals
+        self._crash = ""  # the error your agent stopped with, if `play` saw one
         self._said = ""
         self._goals: list[tuple[str, Callable[[Town], bool]]] = []
         self._lock = threading.RLock()

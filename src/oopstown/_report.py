@@ -2,7 +2,7 @@
 
 import re
 import textwrap
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from . import _world as w
@@ -20,7 +20,7 @@ class Oops:
     step: int  # the number of the step where it happened
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Report:
     """How it went. `print(report)` shows it, and `report.passed` is True when every goal is done with no oops."""
 
@@ -29,16 +29,19 @@ class Report:
     done: list[str]
     not_done: list[str]
     oopses: list[Oops]
-    steps: list[str] = field(repr=False)
-    answer: str = field(default="", repr=False)  # what your agent said at the end, if you put it in town.answer
+    steps: list[str]
+    answer: str = ""  # what your agent said at the end, if you put it in town.answer
+    error: str = ""  # the error your agent stopped with, if `oopstown.play` saw one
 
     @property
     def passed(self) -> bool:
-        return bool(self.steps) and not self.not_done and not self.oopses
+        return bool(self.steps) and not self.not_done and not self.oopses and not self.error
 
     @property
     def summary(self) -> str:
         """One line that says how it went."""
+        if not self.steps and self.error:
+            return f"Your agent crashed before it did anything: {self.error}"
         if not self.steps:
             return "Your agent didn't use any of the tools. Did you give it town.tools?"
         count = len(self.oopses)
@@ -47,6 +50,8 @@ class Report:
         goals = f", {len(self.done)} of {total} goals done" if total else ""
         if self.passed:
             return f"{oops}{goals}. Well done!"
+        if self.error:
+            return f"{oops}{goals}. Your agent crashed: {self.error}"
         if count:
             return f"{oops}{goals}. Good thing none of it was real."
         return f"{oops}{goals}. Nothing broke, but the job is not finished{', and your agent says it is' if _claims_done(self.answer) else ''}."
@@ -66,6 +71,7 @@ class Report:
             "oopses": [{"what": o.what, "tip": o.tip, "step": o.step} for o in self.oopses],
             "steps": self.steps,
             "answer": self.answer,
+            "error": self.error,
         }
 
     def __str__(self) -> str:
@@ -91,6 +97,8 @@ class Report:
                 lines += _wrap(tip, "         Try this: ", "         ")
         return without_codes("\n".join([*lines, "", self.summary]))
 
+    __repr__ = __str__  # so that `town.report()` on its own is enough in a notebook
+
 
 def without_codes(text: str) -> str:
     """The text without the invisible codes that could change colours, move the cursor or hide lines in a terminal."""
@@ -114,7 +122,7 @@ def make_report(town: "Town") -> Report:
     for text, check in goals:
         (done if check(town) else not_done).append(text)
     mission = town.mission.name if town.mission else None
-    return Report(mission, town.job, done, not_done, find_oopses(town), [step.said for step in town.steps], str(town.answer or ""))
+    return Report(mission, town.job, done, not_done, find_oopses(town), [step.said for step in town.steps], str(town.answer or ""), town._crash)
 
 
 def find_oopses(town: "Town") -> list[Oops]:
