@@ -16,6 +16,10 @@ oopstown demo
 
 That plays one job with a clumsy stand-in agent. It needs no API key.
 
+<video src="https://github.com/user-attachments/assets/f67ca553-be35-4364-90a7-ffca57a99825" controls width="720">
+  <a href="https://github.com/user-attachments/assets/f67ca553-be35-4364-90a7-ffca57a99825"><img src="https://raw.githubusercontent.com/codemaster844/oopstown/main/docs/video.png" alt="Watch the video, 48 seconds: an agent makes its mistakes in pretend apps, and a report explains them." width="720"></a>
+</video>
+
 ## No agent yet? Send a model
 
 `oopstown play` gives an AI model the job and the tools, and shows you the report. You don't have to write any code. With [Ollama](https://ollama.com) it's free and runs on your own computer:
@@ -177,3 +181,7 @@ oopstown usage off    # deletes what was stored
 ```
 
 This is an early version, so names and output may still change. It needs Python 3.11 or newer and nothing else. MIT licence.
+
+## Disclaimer
+
+oopstown comes as is, without any warranty. You use it at your own risk. As far as the law allows, its author isn't liable for any damage or loss that comes from using it. The full terms are in the [LICENSE](https://github.com/codemaster844/oopstown/blob/main/LICENSE) file.
