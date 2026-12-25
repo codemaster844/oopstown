@@ -121,6 +121,15 @@ def test_it_stops_a_model_that_never_finishes(serve):
     assert agent.stopped_early and len(town.steps) == 5
 
 
+def test_it_stops_a_model_that_goes_round_in_circles(serve):
+    calls = [ollama(0, ("list_emails", {})), ollama(0, ("list_channels", {}))]
+    serve("ollama", calls * 20)
+    agent, town = SimpleAgent("ollama/m"), Town("lunch")
+    agent(town)
+    assert agent.stopped_early and len(town.steps) == 11
+    assert "round in circles" in town.report().oopses[0].what
+
+
 def test_a_model_that_makes_things_up_gets_an_answer_it_can_use(serve):
     serve("ollama", script("ollama", [("fly_to_moon", {}), ("view_cart", {"color": "blue"})]))
     town = Town("lunch")
@@ -218,10 +227,11 @@ def test_play_several_games_with_a_prompt_from_a_file(serve, capsys, tmp_path):
 
 
 def test_play_all_and_a_model_that_never_finishes(serve, capsys):
-    serve("ollama", [ollama(0, ("view_cart", {}))])
+    seen = serve("ollama", [ollama(0, ("view_cart", {}))])
     assert main(["play", "--all", "-m", "ollama/m"]) == 1
     out = capsys.readouterr().out
-    assert "0 of 12 missions passed" in out and "still going after 40 turns" in out and out.count("doorcode") == 2
+    assert "0 of 12 missions passed" in out and "so I stopped it: lunch" in out and out.count("doorcode") == 2
+    assert len(seen) == 12 * 6  # it went round in circles every time
 
 
 @pytest.mark.parametrize(

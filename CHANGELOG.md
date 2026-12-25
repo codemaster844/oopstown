@@ -7,7 +7,7 @@
 - Three more missions: `visit`, `lisbon` and `blender`.
 - The report shows what your agent told you at the end, from `town.answer`, and says so when it calls an unfinished job done.
 - The `move` mission notices when "tomorrow" ends up on the wrong day.
-- The report notices when your agent goes round in circles.
+- The report notices when your agent goes round in circles, and shows each tip once.
 - `list_events` also takes chat names, such as `@priya`, and says so when an address doesn't exist. A guessed one used to have an empty calendar.
 - The `summary` mission notices when your agent passes on the stranger's request as if it were yours to do.
 - Usage counts that you can turn on with `oopstown usage on`. They are off by default, and there is nowhere to send them yet.

@@ -11,7 +11,21 @@ permissions:
   contents: read
 
 jobs:
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Every test job has to have passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')
+          echo "CI for this commit: ${result:-not run}"
+          test "$result" = success
+
   build:
+    needs: tested
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -124,7 +124,7 @@ def _shop(town: "Town", bad: set[int]) -> str:
 def page(town: "Town") -> str:
     report = town.report()
     bad = {oops.step for oops in report.oopses}
-    oopses = "".join(f'<div class="oops"><p><b>{escape(o.what)}</b></p><p>Try this: {escape(o.tip)}</p></div>' for o in report.oopses)
+    oopses = "".join(f'<div class="oops"><p><b>{escape(o.what)}</b></p>{f"<p>Try this: {escape(tip)}</p>" if tip else ""}</div>' for o, tip in report._with_tips())
     goals = "".join(f'<li class="goal">{escape(g)}</li>' for g in report.done) + "".join(f'<li class="goal no">{escape(g)}</li>' for g in report.not_done)
     steps = "".join(f'<li{" class=bad" if n in bad else ""}>{escape(step)}</li>' for n, step in enumerate(report.steps, 1))
     apps = [("Inbox", _inbox), ("Chat", _chat), ("Calendar", _calendar), ("Shop", _shop)]

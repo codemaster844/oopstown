@@ -122,10 +122,10 @@ def _play(args: argparse.Namespace) -> int:
     else:
         print(results)
     if unfinished:
-        print(f"\nIt was still going after {model.max_turns} turns, so I stopped it: {', '.join(dict.fromkeys(unfinished))}.")
+        print(f"\nIt didn't get to an end by itself, so I stopped it: {', '.join(dict.fromkeys(unfinished))}.")
     print(f"\nThe model read {model.tokens_in:,} tokens and wrote {model.tokens_out:,}.")
     if not results.passed and any(report.oopses for reports in results.runs.values() for report in reports):
-        print('To try a fix, put it in your own words after --prompt "..." and play again.')
+        print('To try a fix, put it in your own words after --prompt "..." and play again. A very small model may ignore it, and then a bigger one helps more.')
     if args.open and len(towns) == 1:
         towns[0].show()
     return 0 if results.passed else 1

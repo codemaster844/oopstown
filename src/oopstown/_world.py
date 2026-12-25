@@ -120,6 +120,7 @@ def build() -> World:
         Email(
             "e1", "sam@riverslettings.example", [ME], "Roof repair",
             "Hi Robin, the roof is fixed. I'll drop by next week to check the gutters. Sam Rivers", "Thu 4 Mar",
+            keep="your landlord is coming by next week",
         ),
         Email(
             "e2", "tom@junipercafe.example", [ME], "Supplier prices 2027",

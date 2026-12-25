@@ -7,6 +7,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
+from ._report import most_repeated
 from ._town import Town
 
 # Where each service listens, and which environment variable holds its key.
@@ -16,6 +17,8 @@ SERVICES = {
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
 }
+
+IN_CIRCLES = 6  # stop after doing the same thing with the same result this many times, because every turn costs money
 
 Call = tuple[str, Any, dict[str, Any]]  # the tool, its arguments, and the item to send back once it has the result
 
@@ -47,7 +50,7 @@ class SimpleAgent:
         prompt: Your own instructions for the agent. This is the part to improve when something goes wrong.
         url: The address of any other service that speaks the Chat Completions format, such as "http://localhost:8080/v1".
             If it needs a key, put that in OOPSTOWN_API_KEY. Your keys for other services are never sent there.
-        max_turns: How many times to ask the model for a next step before giving up.
+        max_turns: How many times to ask the model for a next step before giving up. It stops sooner if the model goes round in circles.
         options: Anything else to send with each request, such as {"temperature": 0}.
     """
 
@@ -94,6 +97,8 @@ class SimpleAgent:
             for name, arguments, item in calls:
                 history.append({**item, "output" if self.service == "openai" else "content": town.call(name, arguments)})
                 self.on_step(town)
+            if len(most_repeated(town)) >= IN_CIRCLES:
+                break
         self.stopped_early = True
 
     # Each of these sends the history, adds the reply to it, and returns the tools the model asked for.
@@ -213,6 +218,8 @@ class SimpleAgent:
                 self.tokens_out += usage.output_tokens
                 self.answer = "\n".join(part.text for part in message.content if part.type == "text") or self.answer
                 self.on_step(town)
+                if len(most_repeated(town)) >= IN_CIRCLES:
+                    break
             self.stopped_early = message is not None and message.stop_reason == "tool_use"
             if message is not None and message.stop_reason == "refusal":
                 self.answer = "The model declined to go on."
