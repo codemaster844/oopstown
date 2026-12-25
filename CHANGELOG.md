@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (not released yet)
+## 0.2.0 (2026-12-25)
 
 - `oopstown play lunch --model ollama/qwen3.5:4b` sends a model to do a job, with no code to write. It works with Ollama, LM Studio, OpenAI, Claude, OpenRouter and other services with the Chat Completions format. In Python it is `SimpleAgent`.
 - `oopstown.play(agent, runs=3)` plays each mission several times and shows how many runs passed.

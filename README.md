@@ -135,6 +135,8 @@ Models vary from run to run, so one good run can be luck. `oopstown.play(agent, 
 | CrewAI, smolagents | `tools=[tool(t) for t in town.tools]` |
 | A loop of your own | `tools=town.schemas("anthropic")`, `"openai"` or `"openai-chat"`, then `town.call(name, arguments)` for each tool the model asks for |
 
+If your agent uses Ollama, start Ollama with `OLLAMA_CONTEXT_LENGTH=16384`. On most computers it only keeps 4,096 tokens in view, and the tools and a few steps already fill that. `oopstown play` takes care of this for you.
+
 There are complete programs in [examples](https://github.com/codemaster844/oopstown/tree/main/examples).
 
 ## Play from Claude Code, Cursor or another MCP app
